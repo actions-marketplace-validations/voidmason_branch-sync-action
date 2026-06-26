@@ -1,0 +1,65 @@
+name: "Branch sync"
+description: "Merge a base branch into a head branch; auto-resolve lockfile-only conflicts, open a PR on source conflicts. Needs cargo/npm on the runner for lockfile regen."
+
+inputs:
+  token:
+    description: "PAT with contents:write and pull-requests:write (plus workflows:write if a sync may carry changes under .github/workflows)."
+    required: true
+  base:
+    description: "Branch to sync from."
+    required: false
+    default: master
+  head:
+    description: "Branch to sync into."
+    required: false
+    default: dependencies
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/checkout@v6
+      with:
+        ref: ${{ inputs.head }}
+        fetch-depth: 0
+        token: ${{ inputs.token }}
+
+    # Inputs are bound through env, never interpolated into the shell, and
+    # validated as branch names - a run block must not be a script-injection
+    # sink for a consumer-supplied value. The base ref is fetched with an
+    # explicit destination so origin/<base> exists regardless of the refspec
+    # actions/checkout left behind.
+    - id: sync
+      shell: bash
+      env:
+        BASE: ${{ inputs.base }}
+        HEAD: ${{ inputs.head }}
+        ACTION_PATH: ${{ github.action_path }}
+      run: |
+        git check-ref-format --branch "$BASE" > /dev/null
+        git check-ref-format --branch "$HEAD" > /dev/null
+        git config user.name "github-actions[bot]"
+        git config user.email "github-actions[bot]@users.noreply.github.com"
+        git fetch origin "+refs/heads/$BASE:refs/remotes/origin/$BASE"
+        "$ACTION_PATH/sync-resolve.sh" "origin/$BASE"
+
+    - if: steps.sync.outputs.verdict == 'clean' || steps.sync.outputs.verdict == 'resolved'
+      shell: bash
+      env:
+        HEAD: ${{ inputs.head }}
+      run: git push origin "$HEAD"
+
+    - if: steps.sync.outputs.verdict == 'conflict'
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        BASE: ${{ inputs.base }}
+        HEAD: ${{ inputs.head }}
+      run: |
+        existing="$(gh pr list --base "$BASE" --head "$HEAD" --state open --json number --jq '.[0].number // empty')"
+        if [ -n "$existing" ]; then
+          echo "PR $HEAD -> $BASE already open: #$existing"
+        else
+          gh pr create --base "$BASE" --head "$HEAD" \
+            --title "Branch sync: resolve conflicts on $HEAD" \
+            --body "Automatic sync $BASE -> $HEAD hit a source conflict. Resolve it on this branch, then merge."
+        fi
