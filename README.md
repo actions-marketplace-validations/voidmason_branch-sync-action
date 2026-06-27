@@ -46,15 +46,19 @@ jobs:
       - uses: nerjs/branch-sync-action@v1
         with:
           token: ${{ secrets.SYNC_TOKEN }}
+          base: master
+          head: dependencies
 ```
 
 ## Inputs
 
-| Input   | Default        | Description              |
-|---------|----------------|--------------------------|
-| `token` | -              | PAT, see below. Required |
-| `base`  | `master`       | Branch to sync from      |
-| `head`  | `dependencies` | Branch to sync into      |
+All three are required.
+
+| Input   | Description           |
+|---------|-----------------------|
+| `token` | PAT, see below.       |
+| `base`  | Branch to sync from.  |
+| `head`  | Branch to sync into.  |
 
 ## Token
 
@@ -88,6 +92,10 @@ A classic PAT with `repo` (plus `workflow`) covers the same.
 - A source conflict opens a PR and stops there: until that PR is merged, the
   whole sync (including lockfile bumps) is held - the merge is all-or-nothing.
   Resolve the PR to unblock.
+- A lockfile that merges textually is pushed without being reconciled against
+  the merged manifest: a clean text merge can still be semantically stale.
+  Validating that is left to the downstream CI on `head` (the lite CI the PAT
+  exists to trigger), same as for a regenerated lock.
 
 ## License
 

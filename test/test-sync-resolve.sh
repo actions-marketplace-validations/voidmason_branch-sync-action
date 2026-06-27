@@ -187,11 +187,15 @@ new_repo "$TMP/r-npm"
 add_npm
 git add -A
 git commit -qm base
+# Take left-pad's version from the lock npm just generated, not a hardcoded
+# literal: a registry bump would make the sed a no-op and the conflict would
+# silently degrade into a clean merge.
+cur="$(node -p "require('./package-lock.json').packages['node_modules/left-pad'].version")"
 git checkout -q -b dependencies
-sed -i 's/1\.3\.0/1.2.0/g' package-lock.json
+sed -i "s/$cur/1.2.0/g" package-lock.json
 git commit -qam "munge lock (dependencies)"
 git checkout -q master
-sed -i 's/1\.3\.0/1.1.3/g' package-lock.json
+sed -i "s/$cur/1.1.3/g" package-lock.json
 git commit -qam "munge lock (master)"
 git checkout -q dependencies
 check "verdict" resolved "$(run_resolve master)"

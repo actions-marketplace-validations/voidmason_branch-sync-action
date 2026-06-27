@@ -30,7 +30,10 @@ emit() {
   echo "verdict=$1" >> "${GITHUB_OUTPUT:-/dev/stdout}"
 }
 
-# Clean merge (including a lockfile that merged textually) - ready to push.
+# Clean merge (including a lockfile that merged textually) - ready to push. A
+# textual lock merge is not reconciled with the merged manifest here; the
+# downstream CI on head catches the rare lock that merges clean yet ends up
+# semantically stale.
 if git merge --no-edit "$base"; then
   emit clean
   exit 0

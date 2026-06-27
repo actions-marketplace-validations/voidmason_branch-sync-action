@@ -7,12 +7,10 @@ inputs:
     required: true
   base:
     description: "Branch to sync from."
-    required: false
-    default: master
+    required: true
   head:
     description: "Branch to sync into."
-    required: false
-    default: dependencies
+    required: true
 
 runs:
   using: composite
@@ -27,13 +25,17 @@ runs:
     # validated as branch names - a run block must not be a script-injection
     # sink for a consumer-supplied value. The base ref is fetched with an
     # explicit destination so origin/<base> exists regardless of the refspec
-    # actions/checkout left behind.
+    # actions/checkout left behind. GIT_CONFIG_GLOBAL/SYSTEM are pinned to
+    # /dev/null so a runner-side merge driver or url rewrite cannot change
+    # whether a lockfile conflicts, which would skew the verdict.
     - id: sync
       shell: bash
       env:
         BASE: ${{ inputs.base }}
         HEAD: ${{ inputs.head }}
         ACTION_PATH: ${{ github.action_path }}
+        GIT_CONFIG_GLOBAL: /dev/null
+        GIT_CONFIG_SYSTEM: /dev/null
       run: |
         git check-ref-format --branch "$BASE" > /dev/null
         git check-ref-format --branch "$HEAD" > /dev/null
