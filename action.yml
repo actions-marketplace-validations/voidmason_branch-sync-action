@@ -11,6 +11,14 @@ inputs:
   head:
     description: "Branch to sync into."
     required: true
+  name:
+    description: "Committer name for the merge and resolve commits."
+    required: false
+    default: "nerjs"
+  email:
+    description: "Committer email for the merge and resolve commits."
+    required: false
+    default: "nerjs@users.noreply.github.com"
 
 runs:
   using: composite
@@ -21,26 +29,29 @@ runs:
         fetch-depth: 0
         token: ${{ inputs.token }}
 
-    # Inputs are bound through env, never interpolated into the shell, and
-    # validated as branch names - a run block must not be a script-injection
-    # sink for a consumer-supplied value. The base ref is fetched with an
-    # explicit destination so origin/<base> exists regardless of the refspec
-    # actions/checkout left behind. GIT_CONFIG_GLOBAL/SYSTEM are pinned to
-    # /dev/null so a runner-side merge driver or url rewrite cannot change
-    # whether a lockfile conflicts, which would skew the verdict.
+    # Inputs are bound through env, never interpolated into the shell,
+    # and validated as branch names - a run block must not be
+    # a script-injection sink for a consumer-supplied value.
+    # The base ref is fetched with an explicit destination, so origin/<base>
+    # exists regardless of the refspec actions/checkout left behind.
+    # GIT_CONFIG_GLOBAL/SYSTEM are pinned to /dev/null, so a runner-side
+    # merge driver or url rewrite cannot change whether a lockfile conflicts,
+    # which would skew the verdict.
     - id: sync
       shell: bash
       env:
         BASE: ${{ inputs.base }}
         HEAD: ${{ inputs.head }}
+        NAME: ${{ inputs.name }}
+        EMAIL: ${{ inputs.email }}
         ACTION_PATH: ${{ github.action_path }}
         GIT_CONFIG_GLOBAL: /dev/null
         GIT_CONFIG_SYSTEM: /dev/null
       run: |
         git check-ref-format --branch "$BASE" > /dev/null
         git check-ref-format --branch "$HEAD" > /dev/null
-        git config user.name "github-actions[bot]"
-        git config user.email "github-actions[bot]@users.noreply.github.com"
+        git config user.name "$NAME"
+        git config user.email "$EMAIL"
         git fetch origin "+refs/heads/$BASE:refs/remotes/origin/$BASE"
         "$ACTION_PATH/sync-resolve.sh" "origin/$BASE"
 

@@ -1,8 +1,8 @@
 # branch-sync-action
 
 Keep a long-lived head branch in sync with a base branch. Merges automatically
-when it can - including the lockfile churn that defeats a plain `git merge` - and
-opens a pull request when a human is needed.
+when it can, including the lockfile churn that defeats a plain `git merge`,
+and opens a pull request when a human is needed.
 
 Built for the dependency-staging flow: a `dependencies` branch collects bot
 bumps, this action keeps it current with the trunk, and delivery to the trunk
@@ -52,13 +52,13 @@ jobs:
 
 ## Inputs
 
-All three are required.
-
-| Input   | Description           |
-|---------|-----------------------|
-| `token` | PAT, see below.       |
-| `base`  | Branch to sync from.  |
-| `head`  | Branch to sync into.  |
+| Input   | Required | Description                                                |
+|---------|----------|------------------------------------------------------------|
+| `token` | yes      | PAT, see below.                                            |
+| `base`  | yes      | Branch to sync from.                                       |
+| `head`  | yes      | Branch to sync into.                                       |
+| `name`  | no       | Committer name. Default `nerjs`.                           |
+| `email` | no       | Committer email. Default `nerjs@users.noreply.github.com`. |
 
 ## Token
 

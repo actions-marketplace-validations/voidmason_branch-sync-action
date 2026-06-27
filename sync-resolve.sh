@@ -70,8 +70,8 @@ for f in "${conflicts[@]}"; do
   lock_only=false
 done
 
-# Real conflict: abort the merge and hand the verdict back. The caller raises
-# delivery as a PR head -> base, so it is resolved on the head branch.
+# Real conflict: abort the merge and hand the verdict back.
+# The caller opens the delivery PR (head -> base) to resolve it on the head branch.
 if [ "$lock_only" != true ]; then
   git merge --abort
   emit conflict
