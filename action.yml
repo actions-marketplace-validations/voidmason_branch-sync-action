@@ -2,7 +2,7 @@ name: "Branch sync"
 description: "Merge a base branch into a head branch; auto-resolve lockfile-only conflicts, open a PR on source conflicts. Needs cargo/npm on the runner for lockfile regen."
 
 branding:
-  icon: 'corner-right-up'
+  icon: git-merge
   color: 'black'
 
 inputs:
