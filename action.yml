@@ -1,6 +1,10 @@
 name: "Branch sync"
 description: "Merge a base branch into a head branch; auto-resolve lockfile-only conflicts, open a PR on source conflicts. Needs cargo/npm on the runner for lockfile regen."
 
+branding:
+  icon: 'corner-right-up'
+  color: 'black'
+
 inputs:
   token:
     description: "PAT with contents:write and pull-requests:write (plus workflows:write if a sync may carry changes under .github/workflows)."
@@ -14,11 +18,11 @@ inputs:
   name:
     description: "Committer name for the merge and resolve commits."
     required: false
-    default: "nerjs"
+    default: "voidmason"
   email:
     description: "Committer email for the merge and resolve commits."
     required: false
-    default: "nerjs@users.noreply.github.com"
+    default: "voidmason@users.noreply.github.com"
 
 runs:
   using: composite

@@ -57,8 +57,8 @@ jobs:
 | `token` | yes      | PAT, see below.                                            |
 | `base`  | yes      | Branch to sync from.                                       |
 | `head`  | yes      | Branch to sync into.                                       |
-| `name`  | no       | Committer name. Default `nerjs`.                           |
-| `email` | no       | Committer email. Default `nerjs@users.noreply.github.com`. |
+| `name`  | no       | Committer name. Default `voidmason`.                           |
+| `email` | no       | Committer email. Default `voidmason@users.noreply.github.com`. |
 
 ## Token
 
