@@ -1,5 +1,5 @@
-name: "Branch sync"
-description: "Merge a base branch into a head branch; auto-resolve lockfile-only conflicts, open a PR on source conflicts. Needs cargo/npm on the runner for lockfile regen."
+name: "void sync branch"
+description: "Merge a base branch into a head branch; auto-resolve lockfile-only conflicts, open a PR on source conflicts."
 
 branding:
   icon: git-merge
