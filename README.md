@@ -57,14 +57,19 @@ jobs:
 | `token` | yes      | PAT, see below.                                            |
 | `base`  | yes      | Branch to sync from.                                       |
 | `head`  | yes      | Branch to sync into.                                       |
-| `name`  | no       | Committer name. Default `voidmason`.                           |
-| `email` | no       | Committer email. Default `voidmason@users.noreply.github.com`. |
+| `name`  | no       | Committer name. Defaults to the token owner.               |
+| `email` | no       | Committer email. Defaults to the owner's noreply address.  |
 
 ## Token
 
 A PAT is required, not the default `GITHUB_TOKEN`: a push made with
 `GITHUB_TOKEN` does not trigger the downstream workflows on `head` (the lite CI
 that validates a regenerated lock), and on protected repositories it cannot push.
+
+The merge and resolve commits are signed by the PAT owner: the committer is
+resolved from the token via
+[voidmason/git-identity](https://github.com/voidmason/git-identity),
+unless an explicit `name`/`email` pair overrides it.
 
 Permissions:
 

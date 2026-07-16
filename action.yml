@@ -16,13 +16,13 @@ inputs:
     description: "Branch to sync into."
     required: true
   name:
-    description: "Committer name for the merge and resolve commits."
+    description: "Committer name for the merge and resolve commits. Defaults to the identity resolved from the token."
     required: false
-    default: "voidmason"
+    default: ""
   email:
-    description: "Committer email for the merge and resolve commits."
+    description: "Committer email for the merge and resolve commits. Defaults to the identity resolved from the token."
     required: false
-    default: "voidmason@users.noreply.github.com"
+    default: ""
 
 runs:
   using: composite
@@ -32,6 +32,13 @@ runs:
         ref: ${{ inputs.head }}
         fetch-depth: 0
         token: ${{ inputs.token }}
+
+    - id: committer
+      uses: voidmason/git-identity@v1
+      with:
+        token: ${{ inputs.token }}
+        name: ${{ inputs.name }}
+        email: ${{ inputs.email }}
 
     # Inputs are bound through env, never interpolated into the shell,
     # and validated as branch names - a run block must not be
@@ -46,8 +53,8 @@ runs:
       env:
         BASE: ${{ inputs.base }}
         HEAD: ${{ inputs.head }}
-        NAME: ${{ inputs.name }}
-        EMAIL: ${{ inputs.email }}
+        NAME: ${{ steps.committer.outputs.name }}
+        EMAIL: ${{ steps.committer.outputs.email }}
         ACTION_PATH: ${{ github.action_path }}
         GIT_CONFIG_GLOBAL: /dev/null
         GIT_CONFIG_SYSTEM: /dev/null
