@@ -33,12 +33,12 @@ runs:
         fetch-depth: 0
         token: ${{ inputs.token }}
 
-    - id: committer
-      uses: voidmason/git-identity@v1
+    - uses: voidmason/git-identity@v1
       with:
         token: ${{ inputs.token }}
         name: ${{ inputs.name }}
         email: ${{ inputs.email }}
+        setup: true
 
     # Inputs are bound through env, never interpolated into the shell,
     # and validated as branch names - a run block must not be
@@ -53,16 +53,12 @@ runs:
       env:
         BASE: ${{ inputs.base }}
         HEAD: ${{ inputs.head }}
-        NAME: ${{ steps.committer.outputs.name }}
-        EMAIL: ${{ steps.committer.outputs.email }}
         ACTION_PATH: ${{ github.action_path }}
         GIT_CONFIG_GLOBAL: /dev/null
         GIT_CONFIG_SYSTEM: /dev/null
       run: |
         git check-ref-format --branch "$BASE" > /dev/null
         git check-ref-format --branch "$HEAD" > /dev/null
-        git config user.name "$NAME"
-        git config user.email "$EMAIL"
         git fetch origin "+refs/heads/$BASE:refs/remotes/origin/$BASE"
         "$ACTION_PATH/sync-resolve.sh" "origin/$BASE"
 
