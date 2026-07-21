@@ -68,7 +68,8 @@ runs:
         HEAD: ${{ inputs.head }}
       run: git push origin "$HEAD"
 
-    - if: steps.sync.outputs.verdict == 'conflict'
+    - id: pr
+      if: steps.sync.outputs.verdict == 'conflict'
       shell: bash
       env:
         GH_TOKEN: ${{ inputs.token }}
@@ -78,8 +79,28 @@ runs:
         existing="$(gh pr list --base "$BASE" --head "$HEAD" --state open --json number --jq '.[0].number // empty')"
         if [ -n "$existing" ]; then
           echo "PR $HEAD -> $BASE already open: #$existing"
+          number="$existing"
         else
-          gh pr create --base "$BASE" --head "$HEAD" \
+          url="$(gh pr create --base "$BASE" --head "$HEAD" \
             --title "Branch sync: resolve conflicts on $HEAD" \
-            --body "Automatic sync $BASE -> $HEAD hit a source conflict. Resolve it on this branch, then merge."
+            --body "Automatic sync $BASE -> $HEAD hit a source conflict. Resolve it on this branch, then merge.")"
+          number="${url##*/}"
         fi
+        echo "number=$number" >> "$GITHUB_OUTPUT"
+
+    # Adding always() here would annotate a failed push or pr as a success.
+    - shell: bash
+      env:
+        VERDICT: ${{ steps.sync.outputs.verdict }}
+        BASE: ${{ inputs.base }}
+        HEAD: ${{ inputs.head }}
+        PR: ${{ steps.pr.outputs.number }}
+      run: |
+        case "$VERDICT" in
+          noop)     level=notice;  msg="up to date, nothing to do" ;;
+          clean)    level=notice;  msg="merged, pushed" ;;
+          resolved) level=notice;  msg="lockfile conflicts resolved, pushed" ;;
+          conflict) level=warning; msg="source conflict, PR #$PR - resolve on $HEAD" ;;
+          *)        level=warning; msg="unknown verdict '$VERDICT'" ;;
+        esac
+        echo "::${level}::Branch sync ($BASE -> $HEAD): $msg"

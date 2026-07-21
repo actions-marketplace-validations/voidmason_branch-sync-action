@@ -12,9 +12,12 @@ stays a single reviewed PR.
 
 On each run it merges `base` into `head`:
 
+- already in sync (nothing to merge, or the merge is empty) -> nothing to do
 - clean merge -> push `head`
 - only lockfiles conflict -> regenerate them against the merged manifest, push `head`
 - a source file conflicts -> open a PR `head` -> `base` to resolve by hand
+
+A successful run posts its outcome as an annotation, visible without reading the logs.
 
 A lockfile conflict is the common case when bumps pile up on `head` while the
 trunk also moves; regenerating the lock (`cargo fetch` / `npm install

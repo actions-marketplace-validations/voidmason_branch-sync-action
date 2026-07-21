@@ -10,9 +10,10 @@
 #   - the current branch is the head branch to sync into;
 #   - git user.name/user.email are configured (the resolved path commits);
 #   - the toolchain for the detected lockfile (cargo/npm) is on PATH.
-# Output: verdict=clean|resolved|conflict, written to $GITHUB_OUTPUT (or stdout
-#         when unset). A non-zero exit means a real error (git/cargo/npm), never
-#         a conflict: a conflict is a valid, handled outcome.
+# Output: verdict=noop|clean|resolved|conflict, written to $GITHUB_OUTPUT (or
+#         stdout when unset). noop: the merge changed nothing and head is not
+#         pushed. A non-zero exit means a real error (git/cargo/npm), never a
+#         conflict: a conflict is a valid, handled outcome.
 set -euo pipefail
 
 base="${1:?base ref required}"
@@ -30,11 +31,21 @@ emit() {
   echo "verdict=$1" >> "${GITHUB_OUTPUT:-/dev/stdout}"
 }
 
+# A successful merge can leave head's tree unchanged, either already up to date
+# or a real merge of identical edits on both sides. Pushing that reruns head CI
+# for nothing, so a run that changes nothing reports noop, not clean.
+before="$(git rev-parse HEAD)"
+unchanged() { git diff --quiet "$before" HEAD; }
+
 # Clean merge (including a lockfile that merged textually) - ready to push. A
 # textual lock merge is not reconciled with the merged manifest here; the
 # downstream CI on head catches the rare lock that merges clean yet ends up
 # semantically stale.
 if git merge --no-edit "$base"; then
+  if unchanged; then
+    emit noop
+    exit 0
+  fi
   emit clean
   exit 0
 fi

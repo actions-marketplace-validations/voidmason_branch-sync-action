@@ -201,6 +201,21 @@ git checkout -q dependencies
 check "verdict" resolved "$(run_resolve master)"
 check "clean tree after resolve" "" "$(git status --porcelain)"
 
+echo "scenario: diverged histories, identical trees -> noop (no empty merge pushed)"
+new_repo "$TMP/noop"
+add_cargo
+git add -A
+git commit -qm base
+git checkout -q -b dependencies
+echo "// same edit" >> src/main.rs
+git commit -qam "edit (dependencies)"
+git checkout -q master
+echo "// same edit" >> src/main.rs
+git commit -qam "edit (master, identical content)"
+git checkout -q dependencies
+check "verdict" noop "$(run_resolve master)"
+check "clean tree" "" "$(git status --porcelain)"
+
 echo
 echo "total: pass=$pass fail=$fail"
 [ "$fail" -eq 0 ]
