@@ -74,6 +74,25 @@ git commit -qam "bump (master)"
 git checkout -q dependencies
 check "verdict" resolved "$(run_resolve master)"
 check "lock consistent" ok "$(cargo metadata --format-version 1 --locked > /dev/null 2>&1 && echo ok || echo fail)"
+check "base side wins" 1.21.0 "$(cargo pkgid once_cell | sed 's/.*@//')"
+
+echo "scenario: resolved cargo (head manifest change survives the base-side lock)"
+new_repo "$TMP/r-manifest"
+add_cargo
+git add -A
+git commit -qm base
+git checkout -q -b dependencies
+cargo update -p once_cell --precise 1.20.2 > /dev/null
+cargo add 'serde@1' > /dev/null
+git commit -qam "bump lock, add serde (dependencies)"
+git checkout -q master
+cargo update -p once_cell --precise 1.21.0 > /dev/null
+git commit -qam "bump (master)"
+git checkout -q dependencies
+check "verdict" resolved "$(run_resolve master)"
+check "base side wins" 1.21.0 "$(cargo pkgid once_cell | sed 's/.*@//')"
+check "head manifest dep kept" ok "$(cargo pkgid serde > /dev/null 2>&1 && echo ok || echo missing)"
+check "lock consistent" ok "$(cargo metadata --format-version 1 --locked > /dev/null 2>&1 && echo ok || echo fail)"
 
 echo "scenario: clean (different files)"
 new_repo "$TMP/clean"
@@ -200,6 +219,7 @@ git commit -qam "munge lock (master)"
 git checkout -q dependencies
 check "verdict" resolved "$(run_resolve master)"
 check "clean tree after resolve" "" "$(git status --porcelain)"
+check "base side wins" 1.1.3 "$(node -p "require('./package-lock.json').packages['node_modules/left-pad'].version")"
 
 echo "scenario: diverged histories, identical trees -> noop (no empty merge pushed)"
 new_repo "$TMP/noop"

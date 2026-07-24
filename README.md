@@ -19,11 +19,14 @@ On each run it merges `base` into `head`:
 
 A successful run posts its outcome as an annotation, visible without reading the logs.
 
-A lockfile conflict is the common case when bumps pile up on `head` while the
-trunk also moves; regenerating the lock (`cargo fetch` / `npm install
---package-lock-only --ignore-scripts`) resolves it without a human, keeping the
-already-locked versions. A real source conflict is escalated to a PR so it is
-resolved on `head`, never on the trunk.
+A lockfile conflict is the common case: bumps pile up on `head` while the trunk also moves.
+It is resolved without a human: the `base` side of the lock wins,
+then the lock is regenerated against the merged manifest
+(`cargo fetch` / `npm install --package-lock-only --ignore-scripts`),
+which restores whatever the `head` manifest requires.
+Base wins for two reasons: a bump lost on `head` is re-proposed by the bot on its next cycle,
+while a lockfile-only change on `base` is typically a security fix: once dropped, nothing re-applies it.
+A real source conflict is escalated to a PR so it is resolved on `head`, never on the trunk.
 
 ## Usage
 

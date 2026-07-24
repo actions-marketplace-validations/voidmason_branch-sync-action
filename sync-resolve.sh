@@ -89,11 +89,13 @@ if [ "$lock_only" != true ]; then
   exit 0
 fi
 
-# Lockfile-only. Resolve each conflicted lock from our side and regenerate it
-# against the merged manifest. Each regen command comes from the single source
-# above. npm --ignore-scripts: regen must not run dependency lifecycle scripts.
+# Lockfile-only. Take each conflicted lock from the base side,
+# then regenerate it against the merged manifest.
+# Base wins: a bump lost on head is re-proposed by the bot on its next cycle;
+# a security pin lost from base has no bot to re-apply it.
+# npm --ignore-scripts: regen must not run dependency lifecycle scripts.
 for f in "${conflicts[@]}"; do
-  git checkout --ours -- "$f"
+  git checkout --theirs -- "$f"
   git add -- "$f"
   ${lockcmd[$f]}
   git add -- "$f"
